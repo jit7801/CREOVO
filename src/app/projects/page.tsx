@@ -1,0 +1,19 @@
+import { FilterDisclosure } from "@/components/marketplace/filter-disclosure";
+
+import Link from "next/link";
+import { Shell } from "@/components/marketplace/shell";
+import { ProjectCard } from "@/components/marketplace/cards";
+import { categories, projects } from "@/lib/preview-data";
+import { readParam, type SearchValues } from "@/lib/search-params";
+
+export const metadata = { title: "Explore projects | CREOVO", description: "Explore sample creative project briefs on CREOVO." };
+export default async function Projects({ searchParams }: { searchParams: Promise<SearchValues> }) {
+  const params = await searchParams;
+  const q = readParam(params,"q"), category = readParam(params,"category"), skill = readParam(params,"skill"), budget = readParam(params,"budget"), rawDeadline = readParam(params,"deadline"), type = readParam(params,"type");
+  const query = q.toLowerCase();
+  const minBudget = ["30000","50000","80000"].includes(budget) ? Number(budget) : 0;
+  const deadline = /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline) && !Number.isNaN(Date.parse(rawDeadline)) ? rawDeadline : "";
+  const skills = Array.from(new Set(projects.flatMap(x=>x.skills))).sort();
+  const filtered = projects.filter(x => (!query || [x.title,x.description,x.category,...x.skills].join(" ").toLowerCase().includes(query)) && (!category || category===x.category) && (!skill || x.skills.includes(skill)) && (!minBudget || x.max>=minBudget) && (!deadline || new Date(x.deadline)<=new Date(deadline)) && (!type || type===x.type));
+  return <Shell><div className="market-wrap listing-page"><div className="listing-intro"><span className="m-kicker">✳ &nbsp; FIND YOUR NEXT PROJECT</span><h1>Make your next<br/><em>great thing.</em></h1><p>Explore thoughtful briefs and find a project that feels right for you.</p></div><form className="filter-panel projects-filters" action="/projects"><label className="filter-search"><span>SEARCH</span><input name="q" defaultValue={q} placeholder="Project, skill or keyword"/></label><FilterDisclosure label="Filters" activeCount={[category, skill, minBudget, deadline, type].filter(Boolean).length}><label><span>CATEGORY</span><select name="category" defaultValue={category}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label><span>SKILL</span><select name="skill" defaultValue={skill}><option value="">All skills</option>{skills.map(s=><option key={s}>{s}</option>)}</select></label><label><span>MIN. BUDGET</span><select name="budget" defaultValue={minBudget ? budget : ""}><option value="">Any budget</option><option value="30000">₹30,000+</option><option value="50000">₹50,000+</option><option value="80000">₹80,000+</option></select></label><label><span>DEADLINE BEFORE</span><input type="date" name="deadline" defaultValue={deadline}/></label><label><span>PROJECT TYPE</span><select name="type" defaultValue={type}><option value="">All types</option><option>Fixed project</option></select></label></FilterDisclosure><button className="m-button filter-submit" type="submit">Search ↗</button></form><div className="results-header"><div><span className="m-kicker">✳ &nbsp; OPPORTUNITIES</span><h2>Open briefs<span className="lime">.</span></h2></div><p>{filtered.length} sample {filtered.length===1?"project":"projects"} <Link href="/projects">Clear filters ↗</Link></p></div>{filtered.length?<div className="project-grid">{filtered.map(x=><ProjectCard key={x.slug} project={x}/>)}</div>:<div className="empty-state"><span className="m-kicker">NO MATCHES YET</span><h3>No projects found.</h3><p>Try a broader search or clear your filters.</p><Link href="/projects" className="m-link">View all projects ↗</Link></div>}<p className="fixture-note">These fictional briefs are for visual development; no applications or payments are accepted.</p></div></Shell>;
+}

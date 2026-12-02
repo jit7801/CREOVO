@@ -1,0 +1,18 @@
+import { FilterDisclosure } from "@/components/marketplace/filter-disclosure";
+
+import Link from "next/link";
+import { Shell } from "@/components/marketplace/shell";
+import { CreativeCard } from "@/components/marketplace/cards";
+import { categories, creatives } from "@/lib/preview-data";
+import { readParam, type SearchValues } from "@/lib/search-params";
+
+export const metadata = { title: "Find creatives | CREOVO", description: "Explore a preview of the CREOVO creative directory." };
+export default async function Creatives({ searchParams }: { searchParams: Promise<SearchValues> }) {
+  const params = await searchParams;
+  const q = readParam(params, "q"), category = readParam(params, "category"), skill = readParam(params, "skill"), budget = readParam(params, "budget"), sort = readParam(params, "sort");
+  const query = q.toLowerCase();
+  const maxBudget = ["20000", "30000", "50000"].includes(budget) ? Number(budget) : 0;
+  const filtered = creatives.filter(c => (!query || [c.name, c.role, c.category, ...c.skills].join(" ").toLowerCase().includes(query)) && (!category || c.category === category) && (!skill || c.skills.includes(skill)) && (!maxBudget || c.rate <= maxBudget)).sort((a,b) => sort === "price" ? a.rate-b.rate : a.name.localeCompare(b.name));
+  const skills = Array.from(new Set(creatives.flatMap(c => c.skills))).sort();
+  return <Shell><div className="market-wrap listing-page"><div className="listing-intro"><span className="m-kicker">✳ &nbsp; THE CREATIVE DIRECTORY</span><h1>Find your <em>people.</em></h1><p>Independent minds, distinct perspectives. Find the right creative for what you’re making.</p></div><form className="filter-panel" action="/creatives"><label className="filter-search"><span>SEARCH</span><input name="q" defaultValue={q} placeholder="Name, skill or creative discipline"/></label><FilterDisclosure label="Filters and sorting" activeCount={[category, skill, maxBudget, sort === "price"].filter(Boolean).length}><label><span>CATEGORY</span><select name="category" defaultValue={category}><option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label><span>SKILL</span><select name="skill" defaultValue={skill}><option value="">All skills</option>{skills.map(s=><option key={s}>{s}</option>)}</select></label><label><span>MAX. INDICATIVE BUDGET</span><select name="budget" defaultValue={maxBudget ? budget : ""}><option value="">Any budget</option><option value="20000">₹20,000</option><option value="30000">₹30,000</option><option value="50000">₹50,000</option></select></label><label><span>SORT BY</span><select name="sort" defaultValue={sort === "price" ? "price" : "name"}><option value="name">Name A–Z</option><option value="price">Indicative budget</option></select></label></FilterDisclosure><button className="m-button filter-submit" type="submit">Search ↗</button></form><div className="results-header"><div><span className="m-kicker">✳ &nbsp; CREATIVE PEOPLE</span><h2>The directory<span className="lime">.</span></h2></div><p>{filtered.length} sample {filtered.length===1?"creative":"creatives"} <Link href="/creatives">Clear filters ↗</Link></p></div>{filtered.length?<div className="creative-grid directory-grid">{filtered.map(c=><CreativeCard key={c.slug} person={c}/>)}</div>:<div className="empty-state"><span className="m-kicker">NO MATCHES YET</span><h3>No creatives found.</h3><p>Try a different search or clear your filters.</p><Link href="/creatives" className="m-link">View all creatives ↗</Link></div>}<p className="fixture-note">Fictional profiles and indicative budgets for visual development only. Actual project prices are agreed through proposals.</p></div></Shell>;
+}
